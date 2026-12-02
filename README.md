@@ -1,4 +1,4 @@
-# 闲鱼自动回复系统 · 懒猫微服
+# 闲鱼自动回复 · 懒猫微服
 
 包名为 `peter.lazycat.app.zhinianboke`，默认子域名为 `zhinianboke`。本适配器打包 GitHub 上的主系统，包含网页管理后台、消息服务、定时任务、MySQL 和 Redis。上游版本由完整的 Git 提交 SHA 标识。[上游源码](https://github.com/zhinianboke/xianyu-auto-reply)
 
@@ -16,7 +16,7 @@ cat /lzcapp/var/private/admin-password
 
 ## 在 GitHub 手动更新
 
-进入 **Actions → 手动构建闲鱼自动回复系统 → Run workflow**。留空会重建 `upstream.lock.json` 指定的版本。选择其他版本时，输入上游完整的 40 位 Git 提交 SHA 和新的三段式懒猫版本号，例如 `1.0.1`。工作流只接受手动触发。
+进入 **Actions → 手动构建闲鱼自动回复 → Run workflow**。留空会重建 `upstream.lock.json` 指定的版本。选择其他版本时，输入上游完整的 40 位 Git 提交 SHA 和新的三段式懒猫版本号，例如 `1.0.1`。工作流只接受手动触发。
 
 工作流会获取这份源码，检查适配补丁适用范围，构建并测试，调用 `lzc-cli` 打包，再把版本化的 LPK 上传为 Actions artifact。勾选 **同时发布 GitHub Release** 时，还会在本适配器仓库创建版本标签并附上 LPK。由维护者下载、真机验证，再决定是否提交商店审核。已发布的版本请使用新版本号。更新仓库默认构建版本时，同时更新 `upstream.lock.json` 与 `package.yml`。
 

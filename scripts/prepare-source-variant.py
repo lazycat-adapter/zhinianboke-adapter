@@ -207,6 +207,20 @@ def prepare_backend():
                 path.unlink()
 
 
+def apply_display_name():
+    # Preserve the operator's editable branding; these are the shipped defaults.
+    for path, previous in [
+        ("frontend/index.html", "闲鱼自动回复管理系统"),
+        ("frontend/src/pages/about/About.tsx", "闲鱼自动回复管理系统"),
+        ("frontend/src/pages/settings/ContactSettingsTab.tsx", "闲鱼自动回复系统"),
+        ("frontend/src/components/layout/Sidebar.tsx", "闲鱼管理系统"),
+        ("frontend/src/components/layout/TopNavbar.tsx", "闲鱼管理系统"),
+        ("frontend/src/api/settings.ts", "闲鱼管理系统"),
+        ("backend-web/app/services/system_setting_service.py", "闲鱼管理系统"),
+    ]:
+        replace_text(path, previous, "闲鱼自动回复")
+
+
 def prepare_frontend():
     base = "frontend/src/pages"
     # An installation generates its own initial administrator password.
@@ -240,5 +254,6 @@ def prepare_frontend():
 
 
 if __name__ == "__main__":
+    apply_display_name()
     prepare_backend()
     prepare_frontend()

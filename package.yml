@@ -1,6 +1,6 @@
 package: peter.lazycat.app.zhinianboke
 version: 1.0.0
-name: 闲鱼自动回复系统
+name: 闲鱼自动回复
 description: 一个功能完整的闲鱼自动回复和管理系统，支持多用户、多账号管理，具备智能回复、自动发货、自动确认发货、商品管理等企业级功能。
 homepage: https://github.com/zhinianboke/xianyu-auto-reply
 author: zhinianboke

@@ -1,4 +1,4 @@
-name: 手动构建闲鱼自动回复系统
+name: 手动构建闲鱼自动回复
 run-name: 手动构建 ${{ inputs.version || '锁定版本' }}
 on:
   workflow_dispatch:
@@ -90,5 +90,5 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           gh release create "v$VERSION" "dist/peter.lazycat.app.zhinianboke-v$VERSION.lpk" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "闲鱼自动回复系统 $VERSION" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "闲鱼自动回复 $VERSION" \
             --notes "手动构建的懒猫微服安装包，包内 content/source.json 记录实际使用的上游版本。"
