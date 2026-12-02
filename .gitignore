@@ -1,0 +1,14 @@
+.build/
+dist/
+*.lpk
+__pycache__/
+content/runtime/backend-web/
+content/runtime/common/
+content/runtime/websocket/
+content/runtime/scheduler/
+content/runtime/launcher/
+content/runtime/python/
+content/runtime/frontend-dist/
+content/runtime/LICENSE
+content/source.json
+content/runtime/.source-*/

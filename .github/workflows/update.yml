@@ -1,0 +1,94 @@
+name: 手动构建闲鱼自动回复系统
+run-name: 手动构建 ${{ inputs.version || '锁定版本' }}
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: 上游完整的 40 位 Git 提交 SHA，留空使用 upstream.lock.json
+        type: string
+        required: false
+      version:
+        description: 懒猫应用版本 x.y.z，更新源码时请指定新版本
+        type: string
+        required: false
+      release:
+        description: 同时发布 GitHub Release 供下载安装
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.pin.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 选择源码与应用版本
+        id: pin
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_REVISION: ${{ inputs.revision }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          lock = json.load(open('upstream.lock.json'))
+          sha = os.environ['INPUT_REVISION'] or lock['revision']
+          version = os.environ['INPUT_VERSION'] or lock['version']
+          if not re.fullmatch('[0-9a-f]{40}', sha) or not re.fullmatch(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)', version):
+              raise SystemExit('请输入有效的完整提交 SHA 和三段式版本号')
+          if sha != lock['revision'] and version == lock['version']:
+              raise SystemExit('更新源码时请指定新版本号')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('revision='+sha, 'version='+version, sep='\n', file=f)
+          PY
+      - name: 获取固定 GitHub 源码
+        env:
+          REVISION: ${{ steps.pin.outputs.revision }}
+        run: |
+          git init "$RUNNER_TEMP/upstream"
+          git -C "$RUNNER_TEMP/upstream" fetch --depth=1 https://github.com/zhinianboke/xianyu-auto-reply.git "$REVISION"
+          git -C "$RUNNER_TEMP/upstream" checkout --detach FETCH_HEAD
+      - name: 测试和构建 LPK
+        env:
+          REVISION: ${{ steps.pin.outputs.revision }}
+          VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          npm install --global @lazycatcloud/lzc-cli@2.0.9
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/build-tools"
+          . "$RUNNER_TEMP/build-tools/bin/activate"
+          python -m pip install PyYAML==6.0.3 requests==2.32.5
+          node --test tests/inject*
+          python scripts/package.py "$RUNNER_TEMP/upstream" --revision "$REVISION" --version "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peter.lazycat.app.zhinianboke-v${{ steps.pin.outputs.version }}
+          path: dist/*.lpk
+          if-no-files-found: error
+  release:
+    if: inputs.release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: peter.lazycat.app.zhinianboke-v${{ needs.build.outputs.version }}
+          path: dist
+      - name: 发布指定版本的 LPK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "dist/peter.lazycat.app.zhinianboke-v$VERSION.lpk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "闲鱼自动回复系统 $VERSION" \
+            --notes "手动构建的懒猫微服安装包，包内 content/source.json 记录实际使用的上游版本。"

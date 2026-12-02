@@ -1,0 +1,157 @@
+usage: |
+  首次使用上游 admin 账号时，微服管理员可在 backend-web 容器内读取 /lzcapp/var/private/admin-password。修改密码后以新密码为准。
+  一个安装实例共用数据库和后台任务。用户在登录微服后，再使用各自的应用账号访问。
+application:
+  subdomain: zhinianboke
+  background_task: true
+  multi_instance: false
+  public_path:
+    - /frontend-health
+  routes:
+    - /=http://frontend.peter.lazycat.app.zhinianboke.lzcapp:80
+  health_check:
+    test_url: http://frontend:80/frontend-health
+    start_period: 600s
+  injects:
+    - id: remember-login-request
+      'on': request
+      auth_required: true
+      when: [/api/v1/auth/login, /api/v1/users/change-password]
+      do:
+        - src: file:///lzcapp/pkg/content/inject/auth-request.js
+    - id: remember-login-response
+      'on': response
+      auth_required: true
+      when: [/api/v1/auth/login, /api/v1/users/change-password]
+      do:
+        - src: file:///lzcapp/pkg/content/inject/auth-response.js
+    - id: login-autofill
+      'on': browser
+      auth_required: true
+      when: ['/*']
+      unless: &app_assets ['/api*', '/assets/*', '/static/*', '/ws*', '/health*', '/_lzc/*', '/__lazycat_file_bridge/*']
+      do:
+        - src: file:///lzcapp/pkg/content/inject/auth-browser.js
+    - id: file-bridge
+      'on': request
+      auth_required: true
+      when: ['/__lazycat_file_bridge/*']
+      do:
+        - src: file:///lzcapp/pkg/content/inject/file-bridge.js
+          params:
+            appDomain: '{{ .S.AppDomain }}'
+            boxDomain: '{{ .S.BoxDomain }}'
+    - id: open-save-chooser
+      'on': browser
+      auth_required: true
+      when: ['/*']
+      unless: *app_assets
+      do:
+        - src: file:///lzcapp/pkg/content/inject/lzc-file-chooser-inject.js
+          params:
+            locale: auto
+            diskRoot: /_lzc/files/home
+            fileBridgeRoot: /__lazycat_file_bridge
+            hooks:
+              fileSystemAccess: true
+              fileInput: true
+              downloadAnchor: true
+services:
+  mysql:
+    image: registry.lazycat.cloud/peter/library/mysql:6729cbd98ee783f2
+    entrypoint: /bin/sh
+    command: /lzcapp/pkg/content/runtime/mysql.sh
+    environment:
+      MYSQL_DATABASE: xianyu_data
+      MYSQL_USER: xianyu
+      MYSQL_ROOT_HOST: localhost
+      TZ: Asia/Shanghai
+    binds:
+      - /lzcapp/var/mysql:/var/lib/mysql
+    healthcheck:
+      test: [CMD, sh, /lzcapp/pkg/content/runtime/mysql.sh, health]
+      interval: 15s
+      timeout: 6s
+      retries: 12
+      start_period: 300s
+  redis:
+    image: registry.lazycat.cloud/peter/library/redis:a530ef3286ced2e9
+    entrypoint: /bin/sh
+    command: /lzcapp/pkg/content/runtime/redis.sh
+    binds:
+      - /lzcapp/var/redis:/data
+    healthcheck:
+      test: [CMD, sh, /lzcapp/pkg/content/runtime/redis.sh, health]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+  backend-web:
+    image: registry.lazycat.cloud/peter/playwright/python:8542d04406447504
+    entrypoint: /bin/sh
+    command: /lzcapp/pkg/content/runtime/service.sh backend-web
+    environment:
+      CORS_ORIGINS: 'https://{{ .S.AppDomain }}'
+      BACKEND_WEB_PUBLIC_URL: 'https://{{ .S.AppDomain }}'
+      FRONTEND_PUBLIC_URL: 'https://{{ .S.AppDomain }}'
+      ACCESS_TOKEN_EXPIRE_MINUTES: '1440'
+      REFRESH_TOKEN_EXPIRE_MINUTES: '10080'
+    depends_on:
+      - mysql
+      - redis
+    binds:
+      - /lzcapp/var/logs/backend-web:/app/backend-web/logs
+      - /lzcapp/var/static:/app/static
+      - /lzcapp/var/backups:/app/backups
+    healthcheck:
+      test: [CMD, python3, /lzcapp/pkg/content/runtime/readiness.py, check, 'http://127.0.0.1:8089']
+      interval: 30s
+      timeout: 8s
+      retries: 10
+      start_period: 600s
+  websocket:
+    image: registry.lazycat.cloud/peter/playwright/python:8542d04406447504
+    entrypoint: /bin/sh
+    command: /lzcapp/pkg/content/runtime/service.sh websocket
+    shm_size: 1gb
+    depends_on:
+      - backend-web
+    binds:
+      - /lzcapp/var/logs/websocket:/app/websocket/logs
+      - /lzcapp/var/static:/app/static
+      - /lzcapp/var/browser-data:/app/browser_data
+    healthcheck:
+      test: [CMD, python3, /lzcapp/pkg/content/runtime/readiness.py, check, 'http://127.0.0.1:8090']
+      interval: 30s
+      timeout: 8s
+      retries: 10
+      start_period: 600s
+  scheduler:
+    image: registry.lazycat.cloud/peter/playwright/python:8542d04406447504
+    entrypoint: /bin/sh
+    command: /lzcapp/pkg/content/runtime/service.sh scheduler
+    depends_on:
+      - websocket
+    binds:
+      - /lzcapp/var/logs/scheduler:/app/scheduler/logs
+      - /lzcapp/var/browser-data:/app/websocket/browser_data
+      - /lzcapp/var/static:/app/static
+      - /lzcapp/var/backups:/app/backups
+    healthcheck:
+      test: [CMD, python3, /lzcapp/pkg/content/runtime/readiness.py, check, 'http://127.0.0.1:8091']
+      interval: 30s
+      timeout: 8s
+      retries: 10
+      start_period: 600s
+  frontend:
+    image: registry.lazycat.cloud/peter/library/nginx:f5db00d364dbdb10
+    entrypoint: /bin/sh
+    command: /lzcapp/pkg/content/runtime/frontend.sh
+    depends_on:
+      - scheduler
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/frontend-health]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
