@@ -223,10 +223,23 @@ def apply_display_name():
 
 def prepare_frontend():
     base = "frontend/src/pages"
+    # The gateway already authenticates the microserver user. Seed the native
+    # admin-login preference; upstream preserves an administrator's explicit setting.
+    replace_text("backend-web/app/services/system_setting_service.py",
+                 "    **AUTH_SECURITY_DEFAULTS,\n    **AD_PRICE_DEFAULTS,",
+                 '    **AUTH_SECURITY_DEFAULTS,\n    "login_captcha_enabled": ("false", "后台登录滑块"),\n    **AD_PRICE_DEFAULTS,')
+    app = "frontend/src/App.tsx"
+    replace_text(app, "const Home = React.lazy(() => import('@/pages/home/Home').then(m => ({ default: m.Home })))\n", "")
+    replace_text(app, '<Route path="/" element={<Home />} />',
+                 '<Route path="/" element={<Navigate to="/dashboard" replace />} />')
+    replace_text("frontend/src/components/layout/TopNavbar.tsx", "clearAuth()\n    navigate('/login')",
+                 "clearAuth()\n    navigate('/login?manual=1')")
     # An installation generates its own initial administrator password.
     path = base + "/auth/Login.tsx"
     sections(path, (233,237,""), (470,487,""))
     replace_text(path, "{ showDefaultLogin, loginCaptchaEnabled,", "{ loginCaptchaEnabled,")
+    replace_text(path, "<form onSubmit={handleSubmit}",
+                 '<form data-lazycat-auto-login={loginType === "username" && loginCaptchaEnabled === false && !loading ? "ready" : undefined} onSubmit={handleSubmit}')
     settings = ROOT / base / "settings"
     for component, message in [("SliderModeSetting", MESSAGE),("TokenApiModeSetting","Token 通过闲鱼网页接口获取。"),
                                ("PasswordLoginModeSetting","账号登录使用闲鱼验证流程。")]:

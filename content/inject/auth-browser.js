@@ -1,4 +1,4 @@
-// Login.tsx owns the React state, CAPTCHA, form submission and session tokens.
+// Submit through React only after the native login settings have loaded.
 if (!ctx.safe_uid || !window.isSecureContext || window !== window.top || location.host !== ctx.request.host) return;
 const key = 'zhinianboke.login.v1';
 const ownerKey = 'zhinianboke.lazycat-session-owner';
@@ -46,10 +46,32 @@ XMLHttpRequest.prototype.open = function(method, resource) {
   return result;
 };
 
+function submitSaved(state) {
+  const {form, remember, identity, password, binding} = state;
+  if (!binding || !remember.checked || state.kind !== 'username' ||
+      form.dataset.lazycatAutoLogin !== 'ready' || new URL(location.href).searchParams.has('manual')) return;
+  if (state.scheduled) return;
+  state.scheduled = true;
+  requestAnimationFrame(() => {
+    if (active !== state || !form.isConnected || !remember.checked ||
+        form.dataset.lazycatAutoLogin !== 'ready' || loginFields()?.identity !== identity ||
+        identity.value !== binding.username || password.value !== binding.password) return;
+    // Record the attempted revision, never the password. A rejected password must
+    // leave the native form editable without retrying on every render or reload.
+    const marker = 'zhinianboke.auto-login.' + ctx.safe_uid;
+    if (sessionStorage.getItem(marker) === binding.revision) return;
+    sessionStorage.setItem(marker, binding.revision);
+    form.requestSubmit();
+  });
+}
+
 async function mount() {
   const fields = loginFields();
   if (active && fields?.identity === active.identity && fields.kind === active.kind &&
-      fields.password === active.password && active.label.isConnected) return;
+      fields.password === active.password && active.label.isConnected) {
+    submitSaved(active);
+    return;
+  }
   active?.label.remove();
   active = undefined;
   if (!fields) return;
@@ -74,10 +96,13 @@ async function mount() {
   if (active !== state || !form.isConnected || loginFields()?.identity !== identity) return;
   state.revision = saved?.revision || '';
   remember.disabled = false;
-  remember.checked = !!(saved?.uid === ctx.safe_uid && saved.password && saved.username);
-  if (remember.checked && saved[kind] && !identity.value && !password.value) {
+  const bound = saved?.uid === ctx.safe_uid && saved.password && saved.username;
+  remember.checked = !saved || !!bound;
+  if (bound && saved[kind] && !identity.value && !password.value) {
     fill(identity, saved[kind]);
     fill(password, saved.password);
+    state.binding = saved;
+    submitSaved(state);
   }
   remember.addEventListener('change', async () => {
     if (remember.checked || active !== state || loginFields()?.identity !== identity) return;
@@ -87,6 +112,7 @@ async function mount() {
       state.revision = crypto.randomUUID();
       await ctx.persist.set(key, {revision: state.revision});
       if (active === state && saved?.password && password.value === saved.password) fill(password, '');
+      state.binding = undefined;
       saved = undefined;
     } catch {
       remember.checked = !!saved?.password;
@@ -99,5 +125,5 @@ async function mount() {
 }
 
 const refresh = () => { void mount().catch(() => {}); };
-new MutationObserver(refresh).observe(document.documentElement, {childList: true, subtree: true});
+new MutationObserver(refresh).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-lazycat-auto-login']});
 refresh();
