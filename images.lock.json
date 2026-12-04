@@ -8,8 +8,8 @@
     "source": "docker.io/library/nginx:stable-alpine@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5"
   },
   "python": {
-    "image": "registry.lazycat.cloud/peter/playwright/python:8542d04406447504",
-    "source": "mcr.microsoft.com/playwright/python:v1.65.3-noble@sha256:59cd210e49bfff2705f50a78ee85563b73f2e2f8875808533c69a3f8d83063f1"
+    "image": "registry.lazycat.cloud/peter/zhinianboke-runtime-9fc60411-c0bb-4cd4-b360-6fa41b29863d:1095eb99c06abd73",
+    "source": "ttl.sh/zhinianboke-runtime-9fc60411-c0bb-4cd4-b360-6fa41b29863d:24h@sha256:5f7d529682b0a1ca83ae611ddeb8fc17f4c68a4b9a8f6e2639284417ec62c01c"
   },
   "redis": {
     "image": "registry.lazycat.cloud/peter/library/redis:a530ef3286ced2e9",

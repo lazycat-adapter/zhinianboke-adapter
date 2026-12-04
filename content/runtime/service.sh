@@ -6,11 +6,11 @@ case "$service" in backend-web|websocket|scheduler) ;; *) exit 2;; esac
 runtime=/lzcapp/pkg/content/runtime
 mkdir -p "/app/$service"
 cd /app
-for shared in common launcher python; do ln -sfn "$runtime/$shared" "/app/$shared"; done
+for shared in common launcher; do ln -sfn "$runtime/$shared" "/app/$shared"; done
 # The service locates writable logs relative to its source path. Keep the package
 # read-only and copy only this service into the container's ephemeral filesystem.
 cp -R "$runtime/$service/." "/app/$service/"
-export PYTHONPATH=/app:/app/python PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+export PYTHONPATH=/app:/opt/zhinianboke/python PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export HOST=0.0.0.0 ENVIRONMENT=production SQL_ECHO=false RUNNING_IN_DOCKER=true TZ=Asia/Shanghai
 export MYSQL_HOST=mysql MYSQL_PORT=3306 MYSQL_USER=xianyu MYSQL_DATABASE=xianyu_data
 export REDIS_HOST=redis REDIS_PORT=6379

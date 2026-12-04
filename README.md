@@ -36,7 +36,7 @@ python3 scripts/package.py ../zhinianboke-upstream
 
 ## 镜像、路由和数据
 
-`image-sources.json` 固定 amd64 源镜像摘要，`images.lock.json` 记录懒猫转存结果。构建使用已有锁。基础镜像更新时，维护者修改源摘要，运行 `python3 scripts/copy-images.py`，同步 `lzc-manifest.yml` 中对应服务的镜像地址，再提交新锁及清单；脚本读取 `LZC_API_TOKEN` 或在私有终端提示输入。三个 Python 服务共用同一运行时镜像。
+`image-sources.json` 固定 amd64 源镜像摘要，`images.lock.json` 记录懒猫转存结果。构建使用已有锁。基础镜像更新时，维护者修改源摘要，运行 `python3 scripts/copy-images.py`，同步 `lzc-manifest.yml` 中对应服务的镜像地址，再提交新锁及清单；脚本读取 `LZC_API_TOKEN` 或在私有终端提示输入。三个 Python 服务共用同一运行时镜像。Python 依赖固定在 `patches/python-amd64.lock`，安装到镜像内的 `/opt/zhinianboke/python`。更新依赖或浏览器基础镜像时，先用 `scripts/build-runtime.sh "$TAG"` 构建 linux/amd64 镜像，推送到懒猫可读取的仓库，再用推送返回的摘要更新 `image-sources.json` 的 `python` 项并执行上述转存步骤。日常打包直接复用锁定的官方镜像。构建会拒绝携带旧的 Python 依赖目录或超过 200 MB 的 LPK。
 
 公开路径仅为纯文本存活检查 `/frontend-health`；管理页面、业务 API 和网盘文件桥需要微服身份。应用内的角色权限继续由上游管理。部署在共享微服时，仅向需要使用此后台的用户分配应用权限。
 

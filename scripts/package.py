@@ -83,6 +83,8 @@ def assemble(version, revision):
     dump(work / "manifest.yml", manifest)
     provenance = {"source": revision, "package": PACKAGE, "version": version}
     (CONTENT / "source.json").write_text(json.dumps(provenance, indent=2) + "\n")
+    if os.path.lexists(CONTENT / "runtime/python"):
+        raise ValueError("Installed Python dependencies belong in the runtime image")
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         stage = Path(tmp)
         dump(stage / "manifest.yml", manifest)
@@ -94,10 +96,16 @@ def assemble(version, revision):
         subprocess.run(["lzc-cli", "project", "lint", str(stage)], check=True)
         built = stage / f"{PACKAGE}-v{version}.lpk"
         subprocess.run(["lzc-cli", "project", "build", str(stage), "-o", str(built)], check=True)
+        if built.stat().st_size > 200_000_000:
+            raise ValueError(f"LPK exceeds the 200 MB limit: {built.stat().st_size} bytes")
         with tarfile.open(built) as outer:
             names = {m.name.removeprefix("./"): m for m in outer}
             meta = yaml.safe_load(outer.extractfile(names["package.yml"]))
             assert (meta["package"], meta["version"]) == (PACKAGE, version)
+            for language in ("zh", "en"):
+                name = meta.get("locales", {}).get(language, {}).get("name")
+                if not isinstance(name, str) or not name.strip():
+                    raise ValueError(f"Missing package locales.{language}.name in built LPK")
             actual = yaml.safe_load(outer.extractfile(names["manifest.yml"]))
             assert actual["application"]["injects"] == manifest["application"]["injects"]
             assert actual["services"].keys() == IMAGE_KEYS.keys()

@@ -87,7 +87,7 @@ services:
       retries: 6
       start_period: 30s
   backend-web:
-    image: registry.lazycat.cloud/peter/playwright/python:8542d04406447504
+    image: registry.lazycat.cloud/peter/zhinianboke-runtime-9fc60411-c0bb-4cd4-b360-6fa41b29863d:1095eb99c06abd73
     entrypoint: /bin/sh
     command: /lzcapp/pkg/content/runtime/service.sh backend-web
     environment:
@@ -110,7 +110,7 @@ services:
       retries: 10
       start_period: 600s
   websocket:
-    image: registry.lazycat.cloud/peter/playwright/python:8542d04406447504
+    image: registry.lazycat.cloud/peter/zhinianboke-runtime-9fc60411-c0bb-4cd4-b360-6fa41b29863d:1095eb99c06abd73
     entrypoint: /bin/sh
     command: /lzcapp/pkg/content/runtime/service.sh websocket
     shm_size: 1gb
@@ -127,7 +127,7 @@ services:
       retries: 10
       start_period: 600s
   scheduler:
-    image: registry.lazycat.cloud/peter/playwright/python:8542d04406447504
+    image: registry.lazycat.cloud/peter/zhinianboke-runtime-9fc60411-c0bb-4cd4-b360-6fa41b29863d:1095eb99c06abd73
     entrypoint: /bin/sh
     command: /lzcapp/pkg/content/runtime/service.sh scheduler
     depends_on:

@@ -11,10 +11,10 @@ def validate(root):
         assert (root/service/"main.py").is_file()
         assert (root/service/"logs").is_dir()
     for path in ("backend-web/app/api/routes/captcha_image.py", "backend-web/app/api/routes/captcha_email.py",
-                 "common/services/geetest/geetest_lib.py", "frontend-dist/index.html", "python/asyncmy"):
+                 "common/services/geetest/geetest_lib.py", "frontend-dist/index.html"):
         assert (root/path).exists(), path
     for path in ("backend-web/app/api/routes/captcha_remote.py", "common/services/monitor_remote_risk_client.py",
-                 "python/patchright", "python/DrissionPage", "common/services/captcha/human_trails"):
+                 "python", "common/services/captcha/human_trails"):
         assert not (root/path).exists(), path
     assert {p.name for p in (root/"common/services/captcha").iterdir() if p.is_file()} == {
         "__init__.py", "token_response.py", "concurrency.py"}

@@ -1,5 +1,5 @@
 package: peter.lazycat.app.zhinianboke
-version: 1.0.1
+version: 1.0.2
 name: 闲鱼自动回复
 description: 一个功能完整的闲鱼自动回复和管理系统，支持多用户、多账号管理，具备智能回复、自动发货、自动确认发货、商品管理等企业级功能。
 homepage: https://github.com/zhinianboke/xianyu-auto-reply
@@ -10,6 +10,9 @@ permissions:
   required:
     - net.internet
 locales:
-  en-US:
+  zh:
+    name: 闲鱼自动回复
+    description: 一个功能完整的闲鱼自动回复和管理系统，支持多用户、多账号管理，具备智能回复、自动发货、自动确认发货、商品管理等企业级功能。
+  en:
     name: Xianyu Auto Reply
     description: A self-hosted Xianyu customer service console with multi-user and multi-account management, smart replies, product management and automated delivery.

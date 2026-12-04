@@ -29,9 +29,13 @@ python3 "$scripts/prepare-source-variant.py" "$stage/tree"
     npm run build
 )
 mv "$stage/tree/frontend/dist" "$stage/tree/frontend-dist"
-python3 "$scripts/prepare-source-wheels.py" "$stage/tree/python"
+# Older checkouts stored installed wheels here. Move the generated tree out
+# before packaging, including on rebuilds in a previously used checkout.
+if [[ -e "$out/python" || -L "$out/python" ]]; then
+    mv -T -- "$out/python" "$stage/previous-python"
+fi
 python3 "$scripts/../tests/source_variant.py" "$stage/tree"
-for item in backend-web websocket scheduler common launcher python frontend-dist LICENSE; do
+for item in backend-web websocket scheduler common launcher frontend-dist LICENSE; do
     # Only these generated paths are owned by this script. Keep sibling entrypoints.
     if [[ -e "$out/$item" || -L "$out/$item" ]]; then
         mv -T -- "$out/$item" "$stage/previous-$item"
